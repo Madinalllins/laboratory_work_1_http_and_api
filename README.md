@@ -223,3 +223,61 @@ python mock_server/server.py --fault DELETE=drop
 ```
 
 Удачи на workshop.
+
+## Готовое решение
+
+Клиент на Python 3.10+ и `requests` работает с каталогом горячих напитков SampleAPIs. Сценарий проверяет данные после записи и удаляет созданный напиток. Мок работает на стандартной библиотеке Python. Для проверок клиента используются `pytest` и `responses`.
+
+| Путь | Назначение |
+| --- | --- |
+| `src/app/client.py` | HTTP-клиент и описание контракта POST |
+| `src/app/main.py` | Консольный сценарий и очистка записи |
+| `src/app/exceptions.py` | Исключения клиента |
+| `src/tests/` | Unit- и интеграционные тесты |
+| `mock_server/` | Локальный HTTP-сервер, снимок каталога и тесты мока |
+| `DEFENSE.md` | Подготовка к защите |
+
+### Установка и запуск
+
+Из корня репозитория:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+PYTHONPATH=src python -m app.main
+```
+
+Команда без аргументов использует публичный API. Для запуска с локальным каталогом поднимите сервер в одном терминале:
+
+```bash
+python mock_server/server.py
+```
+
+В другом терминале из корня проекта с активированным окружением:
+
+```bash
+PYTHONPATH=src python -m app.main --base-url http://127.0.0.1:8000/coffee/hot
+```
+
+Пример чтения каталога из Python при заданном `PYTHONPATH=src`:
+
+```python
+from app.client import SampleApisCoffeeClient
+
+client = SampleApisCoffeeClient(
+    base_url="http://127.0.0.1:8000/coffee/hot", timeout=5.0
+)
+print(len(client.list_drinks()))
+```
+
+### Проверки и особенности API
+
+```bash
+python -m pytest -v
+python -m unittest discover -s mock_server -v
+```
+
+На моке POST возвращает `201` с объектом напитка и присвоенным `id`. DELETE возвращает `200` с `{}`, а следующий GET по этому `id` возвращает `404`. Клиент проверяет статус до чтения ответа и разбирает JSON только для операций, которые возвращают данные. После тайм-аута POST программа выводит метку напитка для ручного поиска, поскольку сервер мог сохранить запись после истечения времени ожидания.
+
+При проверке из облачной среды публичный API вернул ошибки HTTP. Сквозной сценарий подтверждён локальным моком.
